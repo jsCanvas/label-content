@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.creator.mapper.FollowMapper">
+    
+    <resultMap id="BaseResultMap" type="com.creator.entity.Follow">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="creator_id" property="creatorId"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+    
+    <resultMap id="WithCreatorResultMap" type="com.creator.entity.Follow" extends="BaseResultMap">
+        <association property="creator" javaType="com.creator.entity.Creator">
+            <id column="c_id" property="id"/>
+            <result column="c_introduction" property="introduction"/>
+            <result column="c_category" property="category"/>
+            <result column="c_fans_count" property="fansCount"/>
+        </association>
+        <association property="user" javaType="com.creator.entity.User">
+            <id column="u_id" property="id"/>
+            <result column="u_nickname" property="nickname"/>
+            <result column="u_avatar" property="avatar"/>
+        </association>
+    </resultMap>
+    
+    <select id="findByUserAndCreator" resultMap="BaseResultMap">
+        SELECT * FROM follows WHERE user_id = #{userId} AND creator_id = #{creatorId}
+    </select>
+    
+    <select id="findByUserId" resultMap="WithCreatorResultMap">
+        SELECT f.*, c.id as c_id, c.introduction as c_introduction, c.category as c_category, 
+               c.fans_count as c_fans_count, u.id as u_id, u.nickname as u_nickname, u.avatar as u_avatar
+        FROM follows f
+        LEFT JOIN creators c ON f.creator_id = c.id
+        LEFT JOIN users u ON c.user_id = u.id
+        WHERE f.user_id = #{userId}
+        ORDER BY f.created_at DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+    
+    <select id="countByUserId" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM follows WHERE user_id = #{userId}
+    </select>
+    
+    <select id="findByCreatorId" resultMap="WithCreatorResultMap">
+        SELECT f.*, u.id as u_id, u.nickname as u_nickname, u.avatar as u_avatar
+        FROM follows f
+        LEFT JOIN users u ON f.user_id = u.id
+        WHERE f.creator_id = #{creatorId}
+        ORDER BY f.created_at DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+    
+    <select id="countByCreatorId" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM follows WHERE creator_id = #{creatorId}
+    </select>
+    
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO follows (user_id, creator_id) VALUES (#{userId}, #{creatorId})
+    </insert>
+    
+    <delete id="delete">
+        DELETE FROM follows WHERE user_id = #{userId} AND creator_id = #{creatorId}
+    </delete>
+</mapper>

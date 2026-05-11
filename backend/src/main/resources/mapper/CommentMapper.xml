@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.creator.mapper.CommentMapper">
+    
+    <resultMap id="BaseResultMap" type="com.creator.entity.Comment">
+        <id column="id" property="id"/>
+        <result column="work_id" property="workId"/>
+        <result column="user_id" property="userId"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="content" property="content"/>
+        <result column="like_count" property="likeCount"/>
+        <result column="status" property="status"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+    
+    <resultMap id="WithUserResultMap" type="com.creator.entity.Comment" extends="BaseResultMap">
+        <association property="user" javaType="com.creator.entity.User">
+            <id column="u_id" property="id"/>
+            <result column="u_nickname" property="nickname"/>
+            <result column="u_avatar" property="avatar"/>
+        </association>
+    </resultMap>
+    
+    <select id="findById" resultMap="WithUserResultMap">
+        SELECT c.*, u.id as u_id, u.nickname as u_nickname, u.avatar as u_avatar
+        FROM comments c
+        LEFT JOIN users u ON c.user_id = u.id
+        WHERE c.id = #{id}
+    </select>
+    
+    <select id="findByWorkId" resultMap="WithUserResultMap">
+        SELECT c.*, u.id as u_id, u.nickname as u_nickname, u.avatar as u_avatar
+        FROM comments c
+        LEFT JOIN users u ON c.user_id = u.id
+        WHERE c.work_id = #{workId} AND c.parent_id = 0 AND c.status = 1
+        ORDER BY c.created_at DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+    
+    <select id="countByWorkId" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM comments WHERE work_id = #{workId} AND parent_id = 0 AND status = 1
+    </select>
+    
+    <select id="findReplies" resultMap="WithUserResultMap">
+        SELECT c.*, u.id as u_id, u.nickname as u_nickname, u.avatar as u_avatar
+        FROM comments c
+        LEFT JOIN users u ON c.user_id = u.id
+        WHERE c.parent_id = #{parentId} AND c.status = 1
+        ORDER BY c.created_at ASC
+    </select>
+    
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO comments (work_id, user_id, parent_id, content, status)
+        VALUES (#{workId}, #{userId}, #{parentId}, #{content}, #{status})
+    </insert>
+    
+    <update id="update">
+        UPDATE comments
+        <set>
+            <if test="content != null">content = #{content},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+    
+    <update id="updateStatus">
+        UPDATE comments SET status = #{status} WHERE id = #{id}
+    </update>
+    
+    <update id="incrementLikeCount">
+        UPDATE comments SET like_count = like_count + #{delta} WHERE id = #{id}
+    </update>
+    
+    <delete id="delete">
+        DELETE FROM comments WHERE id = #{id}
+    </delete>
+</mapper>

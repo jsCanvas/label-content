@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.creator.mapper.TipMapper">
+    
+    <resultMap id="BaseResultMap" type="com.creator.entity.Tip">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="creator_id" property="creatorId"/>
+        <result column="work_id" property="workId"/>
+        <result column="amount" property="amount"/>
+        <result column="message" property="message"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+    
+    <resultMap id="WithUserResultMap" type="com.creator.entity.Tip" extends="BaseResultMap">
+        <association property="user" javaType="com.creator.entity.User">
+            <id column="u_id" property="id"/>
+            <result column="u_nickname" property="nickname"/>
+            <result column="u_avatar" property="avatar"/>
+        </association>
+        <association property="work" javaType="com.creator.entity.Work">
+            <id column="w_id" property="id"/>
+            <result column="w_title" property="title"/>
+        </association>
+    </resultMap>
+    
+    <select id="findById" resultMap="WithUserResultMap">
+        SELECT t.*, u.id as u_id, u.nickname as u_nickname, u.avatar as u_avatar,
+               w.id as w_id, w.title as w_title
+        FROM tips t
+        LEFT JOIN users u ON t.user_id = u.id
+        LEFT JOIN works w ON t.work_id = w.id
+        WHERE t.id = #{id}
+    </select>
+    
+    <select id="findByCreatorId" resultMap="WithUserResultMap">
+        SELECT t.*, u.id as u_id, u.nickname as u_nickname, u.avatar as u_avatar,
+               w.id as w_id, w.title as w_title
+        FROM tips t
+        LEFT JOIN users u ON t.user_id = u.id
+        LEFT JOIN works w ON t.work_id = w.id
+        WHERE t.creator_id = #{creatorId}
+        ORDER BY t.created_at DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+    
+    <select id="countByCreatorId" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM tips WHERE creator_id = #{creatorId}
+    </select>
+    
+    <select id="findByUserId" resultMap="WithUserResultMap">
+        SELECT t.*, w.id as w_id, w.title as w_title
+        FROM tips t
+        LEFT JOIN works w ON t.work_id = w.id
+        WHERE t.user_id = #{userId}
+        ORDER BY t.created_at DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+    
+    <select id="countByUserId" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM tips WHERE user_id = #{userId}
+    </select>
+    
+    <select id="sumByCreatorId" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(amount), 0) FROM tips WHERE creator_id = #{creatorId}
+    </select>
+    
+    <select id="statsByCreatorIdGroupByDate" resultType="java.util.Map">
+        SELECT DATE(created_at) as date, SUM(amount) as amount, COUNT(*) as count
+        FROM tips
+        WHERE creator_id = #{creatorId} AND created_at >= DATE_SUB(NOW(), INTERVAL #{days} DAY)
+        GROUP BY DATE(created_at)
+        ORDER BY date
+    </select>
+    
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tips (user_id, creator_id, work_id, amount, message)
+        VALUES (#{userId}, #{creatorId}, #{workId}, #{amount}, #{message})
+    </insert>
+</mapper>

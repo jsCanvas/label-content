@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.creator.mapper.WorkMapper">
+    
+    <resultMap id="BaseResultMap" type="com.creator.entity.Work">
+        <id column="id" property="id"/>
+        <result column="creator_id" property="creatorId"/>
+        <result column="title" property="title"/>
+        <result column="content" property="content"/>
+        <result column="cover_url" property="coverUrl"/>
+        <result column="media_url" property="mediaUrl"/>
+        <result column="media_type" property="mediaType"/>
+        <result column="is_paid" property="isPaid"/>
+        <result column="price" property="price"/>
+        <result column="view_count" property="viewCount"/>
+        <result column="like_count" property="likeCount"/>
+        <result column="comment_count" property="commentCount"/>
+        <result column="status" property="status"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+    
+    <resultMap id="WithCreatorResultMap" type="com.creator.entity.Work" extends="BaseResultMap">
+        <association property="creator" javaType="com.creator.entity.Creator">
+            <id column="c_id" property="id"/>
+            <result column="c_introduction" property="introduction"/>
+            <result column="c_category" property="category"/>
+            <result column="c_fans_count" property="fansCount"/>
+        </association>
+        <association property="creatorUser" javaType="com.creator.entity.User">
+            <id column="u_id" property="id"/>
+            <result column="u_nickname" property="nickname"/>
+            <result column="u_avatar" property="avatar"/>
+        </association>
+    </resultMap>
+    
+    <select id="findById" resultMap="WithCreatorResultMap">
+        SELECT w.*, c.id as c_id, c.introduction as c_introduction, c.category as c_category, 
+               c.fans_count as c_fans_count, u.id as u_id, u.nickname as u_nickname, u.avatar as u_avatar
+        FROM works w
+        LEFT JOIN creators c ON w.creator_id = c.id
+        LEFT JOIN users u ON c.user_id = u.id
+        WHERE w.id = #{id}
+    </select>
+    
+    <select id="findAll" resultMap="WithCreatorResultMap">
+        SELECT w.*, c.id as c_id, c.introduction as c_introduction, c.category as c_category, 
+               c.fans_count as c_fans_count, u.id as u_id, u.nickname as u_nickname, u.avatar as u_avatar
+        FROM works w
+        LEFT JOIN creators c ON w.creator_id = c.id
+        LEFT JOIN users u ON c.user_id = u.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND w.title LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+            <if test="creatorId != null">
+                AND w.creator_id = #{creatorId}
+            </if>
+            <if test="isPaid != null">
+                AND w.is_paid = #{isPaid}
+            </if>
+            <if test="status != null">
+                AND w.status = #{status}
+            </if>
+        </where>
+        ORDER BY w.created_at DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+    
+    <select id="countAll" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM works w
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND w.title LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+            <if test="creatorId != null">
+                AND w.creator_id = #{creatorId}
+            </if>
+            <if test="isPaid != null">
+                AND w.is_paid = #{isPaid}
+            </if>
+            <if test="status != null">
+                AND w.status = #{status}
+            </if>
+        </where>
+    </select>
+    
+    <select id="findByCreatorId" resultMap="BaseResultMap">
+        SELECT * FROM works WHERE creator_id = #{creatorId} ORDER BY created_at DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+    
+    <select id="findPopular" resultMap="WithCreatorResultMap">
+        SELECT w.*, c.id as c_id, c.introduction as c_introduction, c.category as c_category, 
+               c.fans_count as c_fans_count, u.id as u_id, u.nickname as u_nickname, u.avatar as u_avatar
+        FROM works w
+        LEFT JOIN creators c ON w.creator_id = c.id
+        LEFT JOIN users u ON c.user_id = u.id
+        WHERE w.status = 1
+        ORDER BY w.view_count DESC
+        LIMIT #{limit}
+    </select>
+    
+    <select id="findLatest" resultMap="WithCreatorResultMap">
+        SELECT w.*, c.id as c_id, c.introduction as c_introduction, c.category as c_category, 
+               c.fans_count as c_fans_count, u.id as u_id, u.nickname as u_nickname, u.avatar as u_avatar
+        FROM works w
+        LEFT JOIN creators c ON w.creator_id = c.id
+        LEFT JOIN users u ON c.user_id = u.id
+        WHERE w.status = 1
+        ORDER BY w.created_at DESC
+        LIMIT #{limit}
+    </select>
+    
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO works (creator_id, title, content, cover_url, media_url, media_type, is_paid, price, status)
+        VALUES (#{creatorId}, #{title}, #{content}, #{coverUrl}, #{mediaUrl}, #{mediaType}, #{isPaid}, #{price}, #{status})
+    </insert>
+    
+    <update id="update">
+        UPDATE works
+        <set>
+            <if test="title != null">title = #{title},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="coverUrl != null">cover_url = #{coverUrl},</if>
+            <if test="mediaUrl != null">media_url = #{mediaUrl},</if>
+            <if test="isPaid != null">is_paid = #{isPaid},</if>
+            <if test="price != null">price = #{price},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+    
+    <update id="updateStatus">
+        UPDATE works SET status = #{status} WHERE id = #{id}
+    </update>
+    
+    <update id="incrementViewCount">
+        UPDATE works SET view_count = view_count + 1 WHERE id = #{id}
+    </update>
+    
+    <update id="incrementLikeCount">
+        UPDATE works SET like_count = like_count + #{delta} WHERE id = #{id}
+    </update>
+    
+    <update id="incrementCommentCount">
+        UPDATE works SET comment_count = comment_count + #{delta} WHERE id = #{id}
+    </update>
+    
+    <delete id="delete">
+        DELETE FROM works WHERE id = #{id}
+    </delete>
+</mapper>

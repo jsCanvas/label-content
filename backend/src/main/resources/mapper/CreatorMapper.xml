@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.creator.mapper.CreatorMapper">
+    
+    <resultMap id="BaseResultMap" type="com.creator.entity.Creator">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="real_name" property="realName"/>
+        <result column="id_card" property="idCard"/>
+        <result column="introduction" property="introduction"/>
+        <result column="category" property="category"/>
+        <result column="fans_count" property="fansCount"/>
+        <result column="works_count" property="worksCount"/>
+        <result column="total_income" property="totalIncome"/>
+        <result column="status" property="status"/>
+        <result column="apply_reason" property="applyReason"/>
+        <result column="reject_reason" property="rejectReason"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+    
+    <resultMap id="WithUserResultMap" type="com.creator.entity.Creator" extends="BaseResultMap">
+        <association property="user" javaType="com.creator.entity.User">
+            <id column="u_id" property="id"/>
+            <result column="u_username" property="username"/>
+            <result column="u_nickname" property="nickname"/>
+            <result column="u_avatar" property="avatar"/>
+            <result column="u_email" property="email"/>
+        </association>
+    </resultMap>
+    
+    <select id="findById" resultMap="WithUserResultMap">
+        SELECT c.*, u.id as u_id, u.username as u_username, u.nickname as u_nickname, 
+               u.avatar as u_avatar, u.email as u_email
+        FROM creators c
+        LEFT JOIN users u ON c.user_id = u.id
+        WHERE c.id = #{id}
+    </select>
+    
+    <select id="findByUserId" resultMap="BaseResultMap">
+        SELECT * FROM creators WHERE user_id = #{userId}
+    </select>
+    
+    <select id="findAll" resultMap="WithUserResultMap">
+        SELECT c.*, u.id as u_id, u.username as u_username, u.nickname as u_nickname, 
+               u.avatar as u_avatar, u.email as u_email
+        FROM creators c
+        LEFT JOIN users u ON c.user_id = u.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (u.nickname LIKE CONCAT('%', #{keyword}, '%') OR c.introduction LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null">
+                AND c.status = #{status}
+            </if>
+            <if test="category != null and category != ''">
+                AND c.category = #{category}
+            </if>
+        </where>
+        ORDER BY c.fans_count DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+    
+    <select id="countAll" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM creators c
+        LEFT JOIN users u ON c.user_id = u.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (u.nickname LIKE CONCAT('%', #{keyword}, '%') OR c.introduction LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null">
+                AND c.status = #{status}
+            </if>
+            <if test="category != null and category != ''">
+                AND c.category = #{category}
+            </if>
+        </where>
+    </select>
+    
+    <select id="findPopular" resultMap="WithUserResultMap">
+        SELECT c.*, u.id as u_id, u.username as u_username, u.nickname as u_nickname, 
+               u.avatar as u_avatar, u.email as u_email
+        FROM creators c
+        LEFT JOIN users u ON c.user_id = u.id
+        WHERE c.status = 1
+        ORDER BY c.fans_count DESC
+        LIMIT #{limit}
+    </select>
+    
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO creators (user_id, real_name, id_card, introduction, category, status, apply_reason)
+        VALUES (#{userId}, #{realName}, #{idCard}, #{introduction}, #{category}, #{status}, #{applyReason})
+    </insert>
+    
+    <update id="update">
+        UPDATE creators
+        <set>
+            <if test="realName != null">real_name = #{realName},</if>
+            <if test="introduction != null">introduction = #{introduction},</if>
+            <if test="category != null">category = #{category},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+    
+    <update id="updateStatus">
+        UPDATE creators SET status = #{status}, reject_reason = #{rejectReason} WHERE id = #{id}
+    </update>
+    
+    <update id="incrementFansCount">
+        UPDATE creators SET fans_count = fans_count + #{delta} WHERE id = #{id}
+    </update>
+    
+    <update id="incrementWorksCount">
+        UPDATE creators SET works_count = works_count + #{delta} WHERE id = #{id}
+    </update>
+    
+    <update id="incrementIncome">
+        UPDATE creators SET total_income = total_income + #{amount} WHERE id = #{id}
+    </update>
+    
+    <delete id="delete">
+        DELETE FROM creators WHERE id = #{id}
+    </delete>
+</mapper>

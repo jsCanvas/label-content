@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.creator.mapper.PurchaseMapper">
+    
+    <resultMap id="BaseResultMap" type="com.creator.entity.Purchase">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="work_id" property="workId"/>
+        <result column="amount" property="amount"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+    
+    <resultMap id="WithWorkResultMap" type="com.creator.entity.Purchase" extends="BaseResultMap">
+        <association property="work" javaType="com.creator.entity.Work">
+            <id column="w_id" property="id"/>
+            <result column="w_title" property="title"/>
+            <result column="w_cover_url" property="coverUrl"/>
+            <result column="w_creator_id" property="creatorId"/>
+        </association>
+        <association property="user" javaType="com.creator.entity.User">
+            <id column="u_id" property="id"/>
+            <result column="u_nickname" property="nickname"/>
+            <result column="u_avatar" property="avatar"/>
+        </association>
+    </resultMap>
+    
+    <select id="findById" resultMap="WithWorkResultMap">
+        SELECT p.*, w.id as w_id, w.title as w_title, w.cover_url as w_cover_url, w.creator_id as w_creator_id,
+               u.id as u_id, u.nickname as u_nickname, u.avatar as u_avatar
+        FROM purchases p
+        LEFT JOIN works w ON p.work_id = w.id
+        LEFT JOIN users u ON p.user_id = u.id
+        WHERE p.id = #{id}
+    </select>
+    
+    <select id="findByUserAndWork" resultMap="BaseResultMap">
+        SELECT * FROM purchases WHERE user_id = #{userId} AND work_id = #{workId}
+    </select>
+    
+    <select id="findByUserId" resultMap="WithWorkResultMap">
+        SELECT p.*, w.id as w_id, w.title as w_title, w.cover_url as w_cover_url, w.creator_id as w_creator_id
+        FROM purchases p
+        LEFT JOIN works w ON p.work_id = w.id
+        WHERE p.user_id = #{userId}
+        ORDER BY p.created_at DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+    
+    <select id="countByUserId" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM purchases WHERE user_id = #{userId}
+    </select>
+    
+    <select id="findByWorkId" resultMap="WithWorkResultMap">
+        SELECT p.*, u.id as u_id, u.nickname as u_nickname, u.avatar as u_avatar
+        FROM purchases p
+        LEFT JOIN users u ON p.user_id = u.id
+        WHERE p.work_id = #{workId}
+        ORDER BY p.created_at DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+    
+    <select id="countByWorkId" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM purchases WHERE work_id = #{workId}
+    </select>
+    
+    <select id="sumByCreatorId" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(p.amount), 0)
+        FROM purchases p
+        LEFT JOIN works w ON p.work_id = w.id
+        WHERE w.creator_id = #{creatorId}
+    </select>
+    
+    <select id="statsByCreatorIdGroupByDate" resultType="java.util.Map">
+        SELECT DATE(p.created_at) as date, SUM(p.amount) as amount, COUNT(*) as count
+        FROM purchases p
+        LEFT JOIN works w ON p.work_id = w.id
+        WHERE w.creator_id = #{creatorId} AND p.created_at >= DATE_SUB(NOW(), INTERVAL #{days} DAY)
+        GROUP BY DATE(p.created_at)
+        ORDER BY date
+    </select>
+    
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO purchases (user_id, work_id, amount)
+        VALUES (#{userId}, #{workId}, #{amount})
+    </insert>
+</mapper>
